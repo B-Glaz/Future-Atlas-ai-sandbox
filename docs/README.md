@@ -45,7 +45,8 @@ repository, twice. For each, set **Root directory** to `backend` or `frontend`, 
 **Option B, from your computer:** `npx wrangler login` once, then `npm run deploy -w backend` and
 `npm run deploy -w frontend`.
 
-Then add the settings under each Worker → Settings → Variables and Secrets (use type *Secret* for keys):
+Easiest way to set them: `npx wrangler login`, then `node scripts/cf-secrets.mjs` uploads everything from
+`backend/.env.local` to both Workers as encrypted secrets. Or add them by hand under each Worker → Settings → Variables and Secrets (use type *Secret* for keys):
 
 1. **Backend:** `INTERNAL_API_SECRET`, `OPENROUTER_API_KEY`, `SUPABASE_SECRET_KEY`,
    `API_TOKEN_SIGNING_SECRET`, `ADMIN_EMAILS` (comma-separated), `NEXT_PUBLIC_SUPABASE_URL`,
