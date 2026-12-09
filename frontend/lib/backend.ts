@@ -4,8 +4,18 @@ import { CLIENT_IP_HEADER, INTERNAL_SECRET_HEADER } from "@future-atlas/shared/s
 export function backendConfig() {
   const url = process.env.BACKEND_URL;
   const secret = process.env.INTERNAL_API_SECRET;
-  if (!url || !secret || secret.length < 32) throw new Error("BACKEND_URL and INTERNAL_API_SECRET (32+ chars) must be configured.");
-  return { url: url.replace(/\/+$/, ""), secret };
+  const problem = missingBackendConfig();
+  if (problem) throw new Error(problem);
+  return { url: url!.replace(/\/+$/, ""), secret: secret! };
+}
+
+/** Names what is wrong with the backend settings (never their values), or "" when they are fine. */
+export function missingBackendConfig() {
+  const missing = [];
+  if (!process.env.BACKEND_URL) missing.push("BACKEND_URL");
+  if (!process.env.INTERNAL_API_SECRET) missing.push("INTERNAL_API_SECRET");
+  else if (process.env.INTERNAL_API_SECRET.length < 32) missing.push("INTERNAL_API_SECRET (must be 32+ characters)");
+  return missing.length ? `Frontend is missing settings: ${missing.join(", ")}.` : "";
 }
 
 /** Best guess at the browser's IP from headers set by the hosting platform. */

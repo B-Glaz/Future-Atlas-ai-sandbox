@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { applySecurityHeaders } from "@future-atlas/shared/security/headers";
 import { VISITOR_COOKIE, VISITOR_HEADER } from "@future-atlas/shared/security/internal";
-import { backendConfig, internalHeaders } from "@/lib/backend";
+import { backendConfig, internalHeaders, missingBackendConfig } from "@/lib/backend";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 /** Set by this proxy only (any incoming copy is overwritten): the site allowed to frame /embed. */
@@ -30,6 +30,16 @@ async function embedOrigin(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  // Misconfigured deploy: keep pages up, and make API calls say exactly which setting is missing.
+  const problem = missingBackendConfig();
+  if (problem) {
+    console.error(JSON.stringify({ event: "frontend_misconfigured", message: problem }));
+    const response = request.nextUrl.pathname.startsWith("/api/")
+      ? NextResponse.json({ error: { code: "FA_NOT_CONFIGURED", message: problem } }, { status: 503 })
+      : NextResponse.next();
+    applySecurityHeaders(response, request.nextUrl.pathname);
+    return response;
+  }
   const existing = request.cookies.get(VISITOR_COOKIE)?.value || "";
   const visitorId = UUID.test(existing) ? existing : crypto.randomUUID();
   const headers = internalHeaders(request.headers);
