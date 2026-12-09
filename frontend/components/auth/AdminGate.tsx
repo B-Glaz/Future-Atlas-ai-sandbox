@@ -60,6 +60,7 @@ export default function AdminGate({ children }: { children: ReactNode }) {
     if (!userId || !token) return;
     void fetch("/api/api-keys", { headers: { Authorization: `Bearer ${token}` } })
       .then(async (response) => {
+        if (response.status === 401) return void supabase.auth.signOut({ scope: "local" });
         const body = await response.json().catch(() => ({}));
         const keys: Array<{ last_used_at: string | null }> = body.keys ?? [];
         const keyUsed = Math.max(0, ...keys.map((key) => Date.parse(key.last_used_at || "") || 0));
@@ -78,7 +79,7 @@ export default function AdminGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!allowed) return;
     if (!lastActive()) markActive();
-    const expireIfIdle = () => { if (Date.now() - lastActive() > IDLE_LIMIT_MS) void supabase.auth.signOut(); };
+    const expireIfIdle = () => { if (Date.now() - lastActive() > IDLE_LIMIT_MS) void supabase.auth.signOut({ scope: "local" }); };
     expireIfIdle();
     let last = 0;
     const onActivity = () => { if (Date.now() - last > 60_000) { last = Date.now(); markActive(); } };
@@ -91,7 +92,7 @@ export default function AdminGate({ children }: { children: ReactNode }) {
   const signedInAs = session && (
     <div className="mb-6 flex items-center justify-between text-sm text-slate-500">
       <span className="truncate">Signed in as {session.user.email}</span>
-      <button type="button" onClick={() => void supabase.auth.signOut()} className="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-700 hover:text-slate-900">Sign out</button>
+      <button type="button" onClick={() => void supabase.auth.signOut({ scope: "local" })} className="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-700 hover:text-slate-900">Sign out</button>
     </div>
   );
 

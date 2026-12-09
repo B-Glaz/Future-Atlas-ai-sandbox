@@ -45,6 +45,45 @@ const response = await fetch(\`\${FUTURE_ATLAS_URL}/api/v1/sessions\`, {
 const { token, expiresAt } = await response.json();
 // Put the token in the iframe URL below, or return it to your page for the 10-minute refresh.`;
 
+/** Zoho's official embed code, unchanged: partners paste it as-is. */
+const formEmbed = `<iframe id="ziframe_372854" aria-label="Future Atlas Contact from" frameborder="0"     style="height:500px;width:99%;border:none;" src='https://forms.zohopublic.in/onewindow/form/StudyAbroadApplicationForm/formperma/jGJIp30LCf30UXhfAyzC82bep7S1ZSGZNrIfqN28bJ4'>    
+</iframe>
+
+<script type="text/javascript">
+(function() {
+  try {
+    var zf_frame = document.getElementById("ziframe_372854");
+    var ifrmSrc = zf_frame.src;
+        
+        if (!((new RegExp("[?&]referrername=")).test(ifrmSrc))) {
+            var rfr = window.location.href;
+            
+            try { 
+                rfr = window.self !== window.top ? 
+                    window.top.location.href : 
+                    (/^https?:\\/\\/[\\w.-]+\\.[a-zA-Z]{2,}/i.test(rfr) ? rfr : "");
+            } catch (e) {}
+            
+            if (rfr && rfr !== "") {
+                if (rfr.length > 1800) {
+                    var queryIndex = rfr.indexOf('?');
+                    if (queryIndex > -1) {
+                        rfr = rfr.substring(0, queryIndex);
+                    }
+                    if (rfr.length > 1800) {
+                        rfr = rfr.substring(0, 1800);
+                    }
+                }
+                ifrmSrc += ((ifrmSrc.indexOf('?') > 0) ? '&' : '?') + 'referrername=' + encodeURIComponent(rfr);
+            }
+        }
+        if (zf_frame.src !== ifrmSrc) {
+            zf_frame.src = ifrmSrc;
+        }
+  } catch (e) {}
+})();
+</script>`;
+
 const serverExample = `// Node.js (your server). Never call this from the browser.
 const response = await fetch(\`\${FUTURE_ATLAS_URL}/api/v1/ai\`, {
   method: "POST",
@@ -89,7 +128,7 @@ export const GUIDES: Article[] = [
         <H>Two ways to integrate</H>
         <Bullets items={[
           <><b>API (your own UI):</b> your server calls <C>/api/v1/ai</C>. Covered by the AI tools reference.</>,
-          <><b>Contact form:</b> when a student asks to talk to a counsellor in your UI, your server sends their details to <C>/api/v1/guidance</C>. See <b>Request Guidance</b>.</>,
+          <><b>Contact form:</b> paste our ready-made form into your page. See <b>Forms · Contact form</b>.</>,
           <><b>Embed (our UI on your site):</b> your server creates a session token and your page shows our tools in an iframe. See <b>Embedding the tools</b>.</>,
         ]} />
       </>
@@ -182,6 +221,24 @@ data: {"response":"Start with your course and budget…","mode":"mentor","reques
       </>
     ),
   },
+  {
+    id: "forms", group: "Forms", title: "Contact form",
+    summary: "Let students ask a counsellor to contact them.",
+    body: (
+      <>
+        <P>Students can ask a Future Atlas counsellor to contact them. The only way to add this to your site is our ready-made form: there is no API for contact details. Every request lands in the same inbox, tagged with the page it was sent from.</P>
+        <H>Add the form</H>
+        <P>Copy this code into the page where the form should appear. It works on any website or builder that accepts HTML. You may change the <C>height</C> to fit your layout; leave everything else as it is.</P>
+        <Pre>{formEmbed}</Pre>
+        <Note>Use the snippet exactly as given. The short script only adds your page address to each entry; without it, entries still arrive but we can&apos;t tell they came from your site.</Note>
+        <Bullets items={[
+          <>Only send a student&apos;s details with their consent to be contacted.</>,
+          <>If you embed our tools, add the contact form to your page as well; the embedded tools don&apos;t include it.</>,
+          <>No API key or setup is needed for the form, and it doesn&apos;t count toward your API limits.</>,
+        ]} />
+      </>
+    ),
+  },
 ];
 
 /** Plain-language manual for account owners. */
@@ -233,6 +290,20 @@ export const MANUAL: Article[] = [
           <>Each key has its own usage limits, so one partner can&apos;t use up another&apos;s capacity.</>,
           <>Partners can&apos;t create keys themselves: only signed-in account owners can.</>,
           <>Send each key privately (not in a shared chat or email thread), with the API documentation tab.</>,
+        ]} />
+      </>
+    ),
+  },
+  {
+    id: "contact-requests", group: "User manual", title: "Student contact requests",
+    summary: "Where contact form entries go, from your site and from partners.",
+    body: (
+      <>
+        <P>When a student asks to talk to a counsellor, their details arrive in the Future Atlas guidance form inbox, whether they used the form on our site or the copy of it a partner placed on their site.</P>
+        <Bullets items={[
+          <>Partners add the form by pasting our ready-made embed code into their site (<b>Forms · Contact form</b> in the API documentation). It is the only way: there is no API for contact details.</>,
+          <>Each entry is tagged with the partner&apos;s website, so you can see which site it came from.</>,
+          <>The form doesn&apos;t use API keys, so revoking a key doesn&apos;t remove it. Ask the partner to take the code off their site if needed.</>,
         ]} />
       </>
     ),

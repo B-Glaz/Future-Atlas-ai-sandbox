@@ -109,25 +109,6 @@ export const ENDPOINTS: Endpoint[] = [
     response: { token: "fa_sess_…", expiresAt: "2026-12-09T10:15:00.000Z", requestId: "req_…" },
   },
   {
-    id: "guidance", group: "Students", title: "Request Guidance (contact form)", method: "POST", path: "/api/v1/guidance", serverOnly: true,
-    description: "Sends a student's request to be contacted by a Future Atlas counsellor, the same as the \"Get guidance\" form on our site. Use it when your own UI has a contact or \"talk to a counsellor\" form. The request is tagged with your website so we know it came from you. Up to 60 a minute per key. Send it only with the student's consent to be contacted.",
-    headers: [keyHeader],
-    body: [
-      { name: "firstName", type: "string", required: true, description: "Student's first name (max 255)." },
-      { name: "lastName", type: "string", required: true, description: "Student's last name (max 255)." },
-      { name: "email", type: "string", required: true, description: "Student's email address." },
-      { name: "phone", type: "string", required: true, description: "Mobile number with country code, e.g. +91 98765 43210 (max 20)." },
-      { name: "educationLevel", type: "string", required: true, description: "One of: School, College, Undergraduate, Postgraduate, Other." },
-      { name: "school", type: "string", required: true, description: "Current school, college or university (max 255)." },
-      { name: "country", type: "string", required: false, description: "Country they want to study in." },
-      { name: "university", type: "string", required: false, description: "University they're interested in." },
-      { name: "course", type: "string", required: false, description: "Course or subject they want to study." },
-      { name: "referrer", type: "string", required: false, description: "URL of the page the student was on. Defaults to your key's first website." },
-    ],
-    example: { firstName: "Asha", lastName: "Menon", email: "asha@example.com", phone: "+91 98765 43210", educationLevel: "Undergraduate", school: "St. Xavier's College", country: "Germany", course: "Computer Science" },
-    response: { ok: true, requestId: "req_…" },
-  },
-  {
     id: "health", group: "System", title: "Health Check", method: "GET", path: "/api/v1/health",
     description: "Readiness check that doesn't call the AI. Returns 200 with status \"ready\", or 503 with \"degraded\" while the service is having problems. Useful for your own uptime monitoring.",
     headers: [], body: [], response: { status: "ready", requestId: "req_…" },
@@ -152,6 +133,4 @@ export const ERRORS: [string, string][] = [
   ["FA_SERVER_ONLY · 403", "POST /api/v1/sessions was called from a browser. Call it from your server."],
   ["FA_SESSION_EXPIRED · 401", "An embed session token expired or is invalid. Fetch a new one from your server."],
   ["INVALID_REQUEST · 400", "mode or message is missing or too long."],
-  ["FA_INVALID_GUIDANCE · 400", "A required contact field is missing, the email is invalid, or educationLevel isn't one of the listed values."],
-  ["GUIDANCE_UNAVAILABLE · 503", "The contact request couldn't be delivered. Retry shortly."],
 ];

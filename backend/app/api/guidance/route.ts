@@ -5,7 +5,7 @@ import { rateLimited } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 
-/** The website's own "Get guidance" form. Partners use /api/v1/guidance with their API key. */
+/** The website's own "Get guidance" form. Partners embed the Zoho form instead (see the docs). */
 export async function POST(request: NextRequest) {
   const limited = await rateLimited(request, "guidance", 8, 60_000);
   if (limited) return limited;
