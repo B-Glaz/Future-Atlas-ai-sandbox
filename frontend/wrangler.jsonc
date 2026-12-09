@@ -1,9 +1,11 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "future-atlas-frontend",
+  "name": "future-atlas-ai",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-15",
   "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Keep variables set in the Cloudflare dashboard; without this every deploy removes them.
+  "keep_vars": true
 }

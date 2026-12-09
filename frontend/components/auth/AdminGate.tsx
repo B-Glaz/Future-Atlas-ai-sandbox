@@ -36,7 +36,7 @@ function signInMessage(message: string) {
 export default function AdminGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [check, setCheck] = useState<{ userId: string; allowed: boolean } | null>(null);
+  const [check, setCheck] = useState<{ userId: string; allowed: boolean; problem?: string } | null>(null);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -60,13 +60,15 @@ export default function AdminGate({ children }: { children: ReactNode }) {
     if (!userId || !token) return;
     void fetch("/api/api-keys", { headers: { Authorization: `Bearer ${token}` } })
       .then(async (response) => {
-        const body = response.ok ? await response.json().catch(() => ({})) : {};
+        const body = await response.json().catch(() => ({}));
         const keys: Array<{ last_used_at: string | null }> = body.keys ?? [];
         const keyUsed = Math.max(0, ...keys.map((key) => Date.parse(key.last_used_at || "") || 0));
         if (keyUsed > lastActive()) localStorage.setItem(LAST_ACTIVE, String(keyUsed));
-        setCheck({ userId, allowed: response.ok });
+        // 401/403 = not an owner; anything else is a server problem, so show its message instead of "No access".
+        const problem = response.ok || response.status === 401 || response.status === 403 ? undefined : body.error?.message || `The server returned an error (${response.status}). Please try again shortly.`;
+        setCheck({ userId, allowed: response.ok, problem });
       })
-      .catch(() => setCheck({ userId, allowed: false }));
+      .catch(() => setCheck({ userId, allowed: false, problem: "Couldn't reach the server. Check your connection and try again." }));
     // Only re-check when a different person signs in, not on every hourly token refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -101,8 +103,8 @@ export default function AdminGate({ children }: { children: ReactNode }) {
       <div className="mx-auto max-w-md">
         {signedInAs}
         <div className="rounded-[28px] border border-slate-200 bg-white p-7 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900">No access</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">This email isn&apos;t registered as an account owner. Sign out and use your registered email, or contact Future Atlas.</p>
+          <h2 className="text-lg font-semibold text-slate-900">{check.problem ? "Service unavailable" : "No access"}</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">{check.problem || "This email isn't registered as an account owner. Sign out and use your registered email, or contact Future Atlas."}</p>
         </div>
       </div>
     );

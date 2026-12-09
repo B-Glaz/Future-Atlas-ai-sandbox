@@ -36,7 +36,7 @@ Each app reads its own `.env.local` (see `frontend/.env.example` and `backend/.e
 
 ### Deploy on Cloudflare Workers (two Workers, one repo)
 
-Each app is its own Worker (`future-atlas-backend`, `future-atlas-frontend`), built with OpenNext.
+Each app is its own Worker (`future-atlas-ai-sandbox` = backend, `future-atlas-ai` = frontend; the names must match the Worker names in Cloudflare), built with OpenNext.
 
 **Option A, Cloudflare dashboard (deploys on every push):** Workers & Pages → Create → Import a
 repository, twice. For each, set **Root directory** to `backend` or `frontend`, **Build command**
