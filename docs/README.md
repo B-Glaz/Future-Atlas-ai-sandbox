@@ -34,16 +34,29 @@ npm run dev          # backend on :4000, frontend on :3000 — open http://local
 Each app reads its own `.env.local` (see `frontend/.env.example` and `backend/.env.example`).
 `INTERNAL_API_SECRET` must be the same 32+ character value in both.
 
-### Deploy on Vercel (two projects, one repo)
+### Deploy on Cloudflare Workers (two Workers, one repo)
 
-Create two Vercel projects from this repo, setting **Root Directory** to `backend` for one and
-`frontend` for the other. Vercel installs the npm workspace from the repo root automatically.
+Each app is its own Worker (`future-atlas-backend`, `future-atlas-frontend`), built with OpenNext.
 
-1. **Backend project:** add "Upstash for Redis" from the Vercel Marketplace, then set
-   `INTERNAL_API_SECRET`, `OPENROUTER_API_KEY`, `SUPABASE_SECRET_KEY`, `API_TOKEN_SIGNING_SECRET`,
-   `ADMIN_EMAILS`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_MODEL`.
-2. **Frontend project:** set `BACKEND_URL` (the backend's URL), the same `INTERNAL_API_SECRET`, and
-   the two `NEXT_PUBLIC_SUPABASE_*` values.
+**Option A, Cloudflare dashboard (deploys on every push):** Workers & Pages → Create → Import a
+repository, twice. For each, set **Root directory** to `backend` or `frontend`, **Build command**
+`npx opennextjs-cloudflare build` and **Deploy command** `npx wrangler deploy`.
+
+**Option B, from your computer:** `npx wrangler login` once, then `npm run deploy -w backend` and
+`npm run deploy -w frontend`.
+
+Then add the settings under each Worker → Settings → Variables and Secrets (use type *Secret* for keys):
+
+1. **Backend:** `INTERNAL_API_SECRET`, `OPENROUTER_API_KEY`, `SUPABASE_SECRET_KEY`,
+   `API_TOKEN_SIGNING_SECRET`, `ADMIN_EMAILS` (comma-separated), `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and from a free Upstash Redis database (upstash.com)
+   `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+2. **Frontend:** `BACKEND_URL` (the backend Worker's URL, no trailing slash), the same
+   `INTERNAL_API_SECRET`, and the two `NEXT_PUBLIC_SUPABASE_*` values. Set the two
+   `NEXT_PUBLIC_*` values as build variables too, because the browser code reads them at build time.
+
+Check: `https://<backend>/api/v1/health` returns `"status":"ready"` and `"sharedState":"redis"`.
+To test the Worker builds locally, copy each `.env.local` to `.dev.vars` and run `npm run preview -w <app>`.
 
 ## Embedding on a client's website (no second login)
 
