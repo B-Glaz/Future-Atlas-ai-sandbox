@@ -110,8 +110,8 @@ export const ENDPOINTS: Endpoint[] = [
   },
   {
     id: "health", group: "System", title: "Health Check", method: "GET", path: "/api/v1/health",
-    description: "Readiness check that doesn't call the AI. Returns 503 when the service is degraded.",
-    headers: [], body: [], response: { status: "ready" },
+    description: "Readiness check that doesn't call the AI. Returns 200 with status \"ready\", or 503 with \"degraded\" while the service is having problems. Useful for your own uptime monitoring.",
+    headers: [], body: [], response: { status: "ready", requestId: "req_…" },
   },
   {
     id: "openapi", group: "System", title: "OpenAPI Spec", method: "GET", path: "/api/v1/openapi",
@@ -128,6 +128,9 @@ export const ERRORS: [string, string][] = [
   ["FA_RATE_LIMIT · 429", "Too many requests this minute. Wait Retry-After seconds."],
   ["FA_USER_BUSY · 429", "This student already has a request running."],
   ["AI_BUSY · 503", "At full capacity. Retry after Retry-After seconds."],
-  ["AI_PROVIDER_UNAVAILABLE · 503", "The AI models failed to answer. Retry shortly."],
+  ["AI_PROVIDER_UNAVAILABLE · 503", "The AI service couldn't answer this time. Retry shortly."],
+  ["FA_INVALID_USER · 400", "X-End-User-Id or userId is longer than 128 characters (or empty for sessions)."],
+  ["FA_SERVER_ONLY · 403", "POST /api/v1/sessions was called from a browser. Call it from your server."],
+  ["FA_SESSION_EXPIRED · 401", "An embed session token expired or is invalid. Fetch a new one from your server."],
   ["INVALID_REQUEST · 400", "mode or message is missing or too long."],
 ];

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 export type Article = { id: string; group: string; title: string; summary: string; body: ReactNode };
 
@@ -28,6 +28,22 @@ export const Bullets = ({ items }: { items: ReactNode[] }) => (
 export const Note = ({ children }: { children: ReactNode }) => (
   <div className="mt-5 rounded-2xl border border-violet-100 bg-violet-50/60 px-5 py-4 text-sm leading-6 text-slate-700">{children}</div>
 );
+
+const noSubscribe = () => () => {};
+/** The address of this Future Atlas deployment, which is also the API's base URL. */
+function BaseUrl() {
+  const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
+  return <C>{origin || "this site's address"}</C>;
+}
+
+const sessionExample = `// Node.js (your server), when a signed-in user opens the page with the tools.
+const response = await fetch(\`\${FUTURE_ATLAS_URL}/api/v1/sessions\`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-API-Key": process.env.FUTURE_ATLAS_API_KEY },
+  body: JSON.stringify({ userId: user.id, origin: "https://www.example.com" }),
+});
+const { token, expiresAt } = await response.json();
+// Put the token in the iframe URL below, or return it to your page for the 10-minute refresh.`;
 
 const serverExample = `// Node.js (your server). Never call this from the browser.
 const response = await fetch(\`\${FUTURE_ATLAS_URL}/api/v1/ai\`, {
@@ -69,7 +85,7 @@ export const GUIDES: Article[] = [
         ]} />
         <Pre>{serverExample}</Pre>
         <H>Base URL</H>
-        <P>All paths are relative to the Future Atlas address you were given, for example <C>https://futureatlas.example.com/api/v1/ai</C>. There is one version, <C>v1</C>.</P>
+        <P>Your base URL is <BaseUrl /> (the address of this portal). Every path in these docs goes after it, for example <BaseUrl /><C>/api/v1/ai</C>. There is one version, <C>v1</C>. In the examples, <C>FUTURE_ATLAS_URL</C> means this address.</P>
         <H>Two ways to integrate</H>
         <Bullets items={[
           <><b>API (your own UI):</b> your server calls <C>/api/v1/ai</C>. Covered by the AI tools reference.</>,
@@ -146,9 +162,10 @@ data: {"response":"Start with your course and budget…","mode":"mentor","reques
         <Steps items={[
           <>Add your site&apos;s address (e.g. <C>https://www.example.com</C>) to the key&apos;s allowed origins.</>,
           <>When a signed-in user opens the page, your server calls <C>POST /api/v1/sessions</C> with <C>{"{ userId, origin }"}</C> and gets a 15-minute <C>token</C>.</>,
-          <>Your page shows the iframe below.</>,
+          <>Your page shows the iframe below, with that token in its address.</>,
           <>Every ~10 minutes, get a fresh token and post it into the iframe so long visits keep working.</>,
         ]} />
+        <Pre>{sessionExample}</Pre>
         <Pre>{`<iframe id="future-atlas" src="https://futureatlas.example.com/embed?token=TOKEN"
         style="width:100%;height:800px;border:0" allow="clipboard-write"></iframe>
 
@@ -160,7 +177,7 @@ data: {"response":"Start with your course and budget…","mode":"mentor","reques
       .postMessage({ type: "future-atlas:session", token }, "https://futureatlas.example.com");
   }, 10 * 60 * 1000);
 </script>`}</Pre>
-        <Note>The embed only loads on the origin the token was made for. Other sites see &ldquo;Access restricted&rdquo;, so nobody can copy your iframe to use your quota.</Note>
+        <Note>In the snippets, replace <C>https://futureatlas.example.com</C> with <BaseUrl />. The embed only loads on the origin the token was made for. Other sites see &ldquo;Access restricted&rdquo;, so nobody can copy your iframe to use your quota.</Note>
       </>
     ),
   },

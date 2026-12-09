@@ -220,7 +220,7 @@ export default function ApiTokensPanel() {
         </button>
       )}
 
-      <p className="text-sm leading-6 text-slate-500">Use the key in the <code className="rounded bg-slate-100 px-1">X-API-Key</code> header. Send the same website origin in <code className="rounded bg-slate-100 px-1">X-Client-Origin</code>.</p>
+      <p className="text-sm leading-6 text-slate-500">Send the key in the <code className="rounded bg-slate-100 px-1">X-API-Key</code> header, from your server only. Authorized origins are the websites allowed to embed the tools with this key.</p>
     </div>
   );
 }

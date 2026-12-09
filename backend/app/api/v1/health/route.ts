@@ -12,8 +12,10 @@ export const GET = withRequestLog(async function GET() {
   const models = await modelHealth();
   const aiModelsAvailable = models.filter((item) => item.open).length;
   const status = !configured || aiModelsAvailable === 0 ? "degraded" : "ready";
+  // Public endpoint: never reveal infrastructure. Operators read the details in the Worker logs.
+  console.log(JSON.stringify({ event: "health", status, configured, aiModelsAvailable, aiModelsTotal: models.length, sharedState: redisEnabled ? "redis" : "memory" }));
   return NextResponse.json(
-    { status, aiModelsAvailable, aiModelsTotal: models.length, sharedState: redisEnabled ? "redis" : "memory", requestId },
+    { status, requestId },
     { status: status === "ready" ? 200 : 503, headers: { "Cache-Control": "no-store", "X-Request-ID": requestId } }
   );
 });
