@@ -25,6 +25,23 @@ export const GET = withRequestLog(function GET() {
           responses: { "200": { description: "{ token, expiresAt, requestId }" }, "400": errorResponse, "401": errorResponse, "403": errorResponse, "429": errorResponse },
         },
       },
+      "/api/v1/guidance": {
+        post: {
+          summary: "Send a student's request to be contacted by a counsellor (contact form)",
+          description: "Same as the website's Get guidance form. Send only with the student's consent. 200 = delivered; 202 = accepted and stored, delivery pending. Up to 60 a minute per key.",
+          security: [{ apiKey: [] }],
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: { type: "object", required: ["firstName", "lastName", "email", "phone", "educationLevel", "school"], properties: {
+              firstName: { type: "string", maxLength: 255 }, lastName: { type: "string", maxLength: 255 }, email: { type: "string", format: "email" },
+              phone: { type: "string", maxLength: 20 }, educationLevel: { type: "string", enum: ["School", "College", "Undergraduate", "Postgraduate", "Other"] },
+              school: { type: "string", maxLength: 255 }, country: { type: "string" }, university: { type: "string" }, course: { type: "string" },
+              referrer: { type: "string", format: "uri" },
+            } } } },
+          },
+          responses: { "200": { description: "{ ok: true, requestId }" }, "202": { description: "{ ok: true, queued: true, requestId }" }, "400": errorResponse, "401": errorResponse, "403": errorResponse, "429": errorResponse, "503": errorResponse },
+        },
+      },
       "/api/v1/ai": {
         post: {
           summary: "Generate a study-abroad answer",

@@ -89,6 +89,7 @@ export const GUIDES: Article[] = [
         <H>Two ways to integrate</H>
         <Bullets items={[
           <><b>API (your own UI):</b> your server calls <C>/api/v1/ai</C>. Covered by the AI tools reference.</>,
+          <><b>Contact form:</b> when a student asks to talk to a counsellor in your UI, your server sends their details to <C>/api/v1/guidance</C>. See <b>Request Guidance</b>.</>,
           <><b>Embed (our UI on your site):</b> your server creates a session token and your page shows our tools in an iframe. See <b>Embedding the tools</b>.</>,
         ]} />
       </>
