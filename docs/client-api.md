@@ -1,10 +1,12 @@
 # Future Atlas client guide
 
-The client usage document to send is [client-usage.md](client-usage.md). This file is the same API contract.
-
 This is the guide for connecting your website to Future Atlas. It covers the tools a student sees, the questions and options on each tool, the API call that turns those answers into a result, and the guidance form that is saved in Zoho Forms.
 
-Each successful AI answer costs **1 credit** from the shared pool. That includes a tool result and a bot chat reply. The response includes `creditsRemaining`.
+There are no credits or per-day quotas. Usage is protected by fair rate limits and a request queue instead (see **Limits and busy times**).
+
+**Base URL:** every path in this guide is relative to the Future Atlas website address we give you, for example `https://futureatlas.example.com/api/v1/ai`.
+
+**Call the API from your server, never from a browser.** Your API key is a secret. Your own UI should call your backend, and your backend calls Future Atlas with the key. A key used from a browser would be visible to anyone.
 
 ## Get your API key in the website
 
@@ -12,9 +14,9 @@ Future Atlas does not publish a shared key. Create your own on the **API keys** 
 
 1. Open the Future Atlas website.
 2. Click the key icon in the top bar.
-3. Sign in with the email we added for you, if you are not already signed in.
+3. Sign in with your email and the one-time code we email you. We must have added your email as an account owner first.
 4. Click **+ Create API key**.
-5. Enter a name, choose an expiration (Never, 30 days, 90 days, 1 year, or a custom date), and enter the website origins that may call the API. One origin per line. An origin is the scheme and host only, such as `https://www.example.com`.
+5. Enter a name, choose an expiration (Never, 30 days, 90 days, 1 year, or a custom date), and enter your website origins. One origin per line. An origin is the scheme and host only, such as `https://www.example.com`. They are only checked if a call ever arrives from a browser, and they are the sites allowed for embedded sessions.
 6. Click **Create API key** and copy the key immediately. It cannot be shown again. If you lose it, create a new key.
 
 **Revoke** stops a key. **Replace** issues a new key and stops the old one. Up to 10 keys can be active. Later visits show only a masked prefix, not the full key.
@@ -27,18 +29,20 @@ Future Atlas does not publish a shared key. Create your own on the **API keys** 
 4. The last button sends the answers to the AI.
 5. The AI result is shown on the same screen. Chat replies are shown in the chat panel.
 
-Send this header on every AI call:
+Send these headers on every AI call:
 
 ```http
 POST /api/v1/ai
 Content-Type: application/json
 X-API-Key: <the key you copied from the API keys page>
-X-Client-Origin: <one origin you entered when you created the key>
+X-End-User-Id: <your own id for the student, e.g. their user id in your system>
 ```
+
+`X-End-User-Id` is strongly recommended. With it, limits apply to each of your students separately, so hundreds of students can use the tools at the same time and one busy student can't slow down the others. Without it, all calls on the key share one limit. Use any stable id up to 128 characters. It doesn't need to be an email.
 
 Tool calls use `"responseFormat": "structured"`. Chat calls leave that field out and send the student’s message instead.
 
-One AI answer, whether it is a tool result or a chat reply, uses 1 credit. A failed answer does not.
+**Streaming (optional):** add `"stream": true` to the body or send `Accept: text/event-stream` to receive the answer as it is written. You get Server-Sent Events: `meta`, then `delta` events with `{ "text": "…" }` pieces, then `done` with the full response object shown below, or `error`.
 
 ## 1. Country Explorer
 
@@ -218,7 +222,7 @@ Suggested prompts: “Where should I start?”, “How do I choose a country?”
 }
 ```
 
-Show `response`. `history` is optional. Keep only the latest 6 turns. Each item needs `role` of `user` or `model`, and `content`. A new reply costs 1 credit, including a repeated question.
+Show `response`. `history` is optional. Keep only the latest 6 turns. Each item needs `role` of `user` or `model`, and `content`.
 
 ## Response
 
@@ -228,7 +232,6 @@ A tool result looks like this:
 {
   "data": {},
   "mode": "country",
-  "creditsRemaining": 4993,
   "requestId": "…"
 }
 ```
@@ -239,7 +242,6 @@ A chat result looks like this:
 {
   "response": "The written answer to show in the chat.",
   "mode": "mentor",
-  "creditsRemaining": 4992,
   "requestId": "…"
 }
 ```
@@ -249,8 +251,10 @@ A failure looks like this:
 ```json
 {
   "error": {
-    "code": "FA_ORIGIN_FORBIDDEN",
-    "message": "This website origin is not authorized for the API key.",
+    "code": "FA_RATE_LIMIT",
+    "message": "Too many AI requests. Please wait a moment.",
+    "retryable": true,
+    "retryAfter": 20,
     "requestId": "…"
   }
 }
@@ -261,18 +265,34 @@ A failure looks like this:
 | `FA_AUTH_REQUIRED` | The `X-API-Key` header is missing. |
 | `FA_INVALID_API_KEY` | The key is wrong or revoked. |
 | `FA_API_KEY_EXPIRED` | The key has passed its expiry date. |
-| `FA_ORIGIN_FORBIDDEN` | `X-Client-Origin` is missing or is not on the key. |
-| `FA_SANDBOX_EXHAUSTED` | The shared credits are used up. Ask us to refill them. `creditsRemaining` is 0. |
+| `FA_ORIGIN_FORBIDDEN` | The call came from a browser on a website that isn't on the key. Call from your server instead. |
+| `FA_INVALID_USER` | `X-End-User-Id` is longer than 128 characters. |
+| `FA_RATE_LIMIT` (429) | Too many requests in one minute for this student or this key. Wait `Retry-After` seconds. |
+| `FA_USER_BUSY` (429) | This student already has an AI request running. Wait for it to finish. |
+| `AI_BUSY` (503) | The AI is at full capacity and the request waited its turn without getting one. Retry after `Retry-After` seconds. |
+| `AI_PROVIDER_UNAVAILABLE` (503) | The AI models failed to answer. Retry shortly. |
 | `INVALID_REQUEST` | `mode` or `message` is missing, or the message is longer than 8,000 characters. |
 | `INVALID_MODE` | `mode` is not one of the six tools. |
 | `INVALID_RESPONSE_FORMAT` | `responseFormat` was sent as something other than `structured`. |
-| `429` | More than 30 AI calls in one minute. Wait and retry. |
+
+## Limits and busy times
+
+- **Per student** (when you send `X-End-User-Id`): one request at a time, and up to 10 requests a minute.
+- **Per key, without `X-End-User-Id`:** up to 120 requests a minute, and calls can run at the same time.
+- **Per account:** up to 600 requests a minute across all your students.
+- **Queue:** when many students ask at once, requests wait their turn for up to about 25 seconds instead of failing. Most answers take 2–5 seconds, so your request timeout should allow about 90 seconds.
+- **Cache:** an identical question is answered instantly from the cache.
+- **On 429 or 503:** wait the number of seconds in the `Retry-After` header and try once more. Show the student a "busy, one moment" message rather than an error.
+
+Every response has an `X-Request-ID` header. Include it when you report a problem.
+
+`GET /api/v1/health` returns `{ "status": "ready" }` when the service is up.
 
 ## Guidance form (Zoho Forms)
 
 Page: `/guidance`
 
-This form is separate from the AI tools. It does not use the API key and it does not spend credits. The answers are stored in the Zoho form **Study Abroad Application Form**.
+This form is separate from the AI tools. It does not use the API key. The answers are stored in the Zoho form **Study Abroad Application Form**.
 
 ```http
 POST /api/guidance
